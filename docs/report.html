@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Anatomy of a Broadway Run — Final Report</title>
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in 0.75in; }
+  :root { --ink: #1b2233; --ink2: #4a5265; --muted: #6b7385; --rule: #d6d9df; --accent: #c0435a; }
+  html { background: #fff; }
+  body { font-family: "Charter", "Georgia", "Times New Roman", serif; font-size: 10.2pt; line-height: 1.38; color: var(--ink); margin: 0; }
+  h1, h2, h3, .caption, table, .meta, .tasks b, .kpi { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  h1 { font-size: 20pt; line-height: 1.15; margin: 0 0 4pt; letter-spacing: -0.01em; }
+  .subtitle { font-size: 11.5pt; color: var(--ink2); margin: 0 0 6pt; font-style: italic; }
+  .meta { font-size: 9pt; color: var(--muted); margin: 0 0 12pt; padding-bottom: 8pt; border-bottom: 1.5pt solid var(--ink); }
+  h2 { font-size: 13pt; margin: 16pt 0 5pt; break-after: avoid; }
+  h3 { font-size: 10.8pt; margin: 10pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 6pt; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 6pt 0; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  .abstract { background: #f4f5f7; border-left: 3pt solid var(--ink); padding: 7pt 10pt; margin: 0 0 8pt; font-size: 10pt; }
+  .abstract p { margin: 0; }
+  figure { margin: 8pt 0 10pt; break-inside: avoid; }
+  figure img { width: 100%; border: 0.75pt solid var(--rule); display: block; }
+  figure.half { display: inline-block; width: 49%; vertical-align: top; margin-top: 4pt; }
+  .pair { display: flex; gap: 2%; break-inside: avoid; margin: 8pt 0 10pt; }
+  .pair figure { flex: 1; margin: 0; }
+  .caption, figcaption { font-size: 8.6pt; color: var(--ink2); line-height: 1.35; margin-top: 3pt; }
+  figcaption b { color: var(--ink); }
+  table { border-collapse: collapse; font-size: 8.8pt; margin: 4pt 0 10pt; width: 100%; break-inside: avoid; }
+  th, td { text-align: left; padding: 2.5pt 6pt 2.5pt 0; border-bottom: 0.5pt solid var(--rule); vertical-align: top; }
+  th { border-bottom: 1pt solid var(--ink); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tasks { margin: 2pt 0 8pt; }
+  .tasks li { margin-bottom: 2pt; }
+  .finding { break-inside: avoid; margin: 0 0 8pt; }
+  .finding h3 { margin-top: 8pt; }
+  .kpi { display: flex; gap: 8pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  .kpi div { flex: 1; border: 0.75pt solid var(--rule); border-radius: 4pt; padding: 6pt 8pt; }
+  .kpi strong { display: block; font-size: 16pt; line-height: 1.1; }
+  .kpi span { font-size: 8.4pt; color: var(--ink2); }
+  .kpi .neg strong { color: var(--accent); }
+  .refs { font-size: 8.8pt; padding-left: 18pt; }
+  .refs li { margin-bottom: 2.5pt; text-align: left; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.8pt; background: #f2f3f5; padding: 0 2pt; border-radius: 2pt; }
+  .pb { break-before: page; }
+  .small { font-size: 9pt; color: var(--ink2); }
+</style>
+</head>
+<body>
+
+<h1>Anatomy of a Broadway Run</h1>
+<p class="subtitle">Exploring weekly box-office trajectories, 1985–2020, with a survivorship-aware linked dashboard</p>
+<p class="meta">Gurleen Kaur · gk2871 · Information Visualisation · Final project report · 5 December 2026<br>
+Code and data: <code>https://github.com/gurleen-kaur1313/broadway-run</code> · Run with <code>python run.py</code></p>
+
+<div class="abstract"><p><b>Abstract.</b> Talk about Broadway is usually about hits and flops: who grossed the most, who closed fastest. This project asks how a show’s life actually unfolds week by week. I built a three-view, linked D3 dashboard that lines up all 1,277 Broadway runs with a known opening week (June 1985 to March 2020) at that week. It shows the typical trajectory, how far any one show departs from it, and when in the calendar theatres fill. Responding to feedback on my proposal, the central design decision is a <i>survivorship-aware median</i>: when the reader brushes a week window, the median is recomputed only over shows that survived the whole window, next to the naive “whoever is still running” median. The difference is large. Over the first year the naive median rises 7 points, but the very same surviving shows lose a median of 6 points, and only 28% of them gain.</p></div>
+
+<h2>1. Introduction and motivation</h2>
+<h3>Problem</h3>
+<p>Most Broadway charts answer “which show was biggest?” with a single ranking. A ranking cannot answer questions about <i>change over time</i>: does a show open strong and fade, or build slowly by word of mouth? What does a normal first year look like, and how unusual is a given show? These are questions about the <i>shape</i> of thousands of overlapping weekly time series. Drawn in calendar time they become an unreadable tangle, and naive summaries of them are biased because shows keep closing.</p>
+<h3>Why it matters</h3>
+<p>Running a Broadway show costs hundreds of thousands of dollars a week, and the decision to keep it open or close it is made week by week. Producers, investors and theatre owners need a reference for what “normal” looks like at week 8 or week 40. Journalists and fans repeat stories (“it found its audience”) that a reference trajectory can confirm or refute. The project also has a methodological point that reaches beyond theatre. An average over a population that is shrinking non-randomly (start-ups, patients, students in a cohort) can rise while every member declines. A visualization should make that visible rather than hide it.</p>
+<h3>Target users and tasks</h3>
+<p>The primary users are <b>analysts and students of the theatre industry</b>, including producers weighing whether a show is under-performing. Secondary users are <b>journalists and curious fans</b>. The dashboard is built for exploration, not forecasting. It supports five tasks:</p>
+<ol class="tasks">
+  <li><b>T1 Summarise:</b> what does a typical run look like, week by week after opening?</li>
+  <li><b>T2 Compare:</b> how far does one show depart from the typical run, and when?</li>
+  <li><b>T3 Check:</b> is a rise or fall in the typical line real, or an artefact of weaker shows closing?</li>
+  <li><b>T4 Locate in time:</b> when in the calendar year, and in which eras, are houses fullest?</li>
+  <li><b>T5 Find outliers:</b> which shows did far better or worse than typical inside a chosen window?</li>
+</ol>
+
+<h2>2. Related work</h2>
+<p><b>Aligning many sequences on an event.</b> The core idea of re-indexing every record to a shared event comes from LifeLines2 (Wang et al., 2008). It aligns patient histories on “sentinel events” such as a first heart attack, so that patterns before and after the event line up. I apply the same alignment to opening night. LifeLines2 shows aligned records as event marks and aggregate counts. My data are continuous weekly values, so I summarise the aligned series with quantile bands instead. LifeLines2 also does not address the fact that records end at different times after the sentinel, which is the main analytical problem here.</p>
+<p><b>Querying and summarising many time series.</b> TimeSearcher’s timebox widgets (Hochheiser &amp; Shneiderman, 2004) let users draw a rectangle on a time-series display to filter the series that pass through it. My brushed week window is a close relative. The difference is that brushing here does not select individual series by value: it redefines <i>which population the summary is computed over</i>. For very many series, Moritz and Fisher (2018) propose the density line chart, which normalises each series’ arc length and bins them into a heatmap of line density. I considered it (Section 4.5). I chose low-alpha lines plus an explicit median and interquartile band because readers must still be able to hover and pick out one show, and with about 1,300 series this is fast enough.</p>
+<p><b>Graphical perception of time series.</b> Cleveland and McGill (1984) rank position on a common scale as the most accurate channel, ahead of length, angle, area and colour. That is why both the typical run and the selected show are positions on one shared axis rather than separate charts. Javed et al. (2010) compared shared-space (one chart) and split-space (small multiples, horizon) layouts for multiple time series. Shared space was better for comparing values at the same time, and split space reduced clutter for local inspection. I use both, for different tasks: a shared space for T1–T3 and small multiples (Tufte, 1990) for T5, with the median repeated in every panel as a common reference. Heer et al. (2009) show that chart height strongly affects estimation accuracy; I kept the multiples to the same scales as the main view instead of auto-scaling each.</p>
+<p><b>Calendar views.</b> Van Wijk and Van Selow (1999) introduced calendar-based views of time series to expose weekly and seasonal patterns. View 2 is a coarse version of that idea (week of year × year) that answers T4. Unlike their cluster-based colouring, I show a single quantity with a sequential ColorBrewer scheme (Harrower &amp; Brewer, 2003).</p>
+<p><b>Interaction frameworks.</b> The dashboard follows Shneiderman’s (1996) “overview first, zoom and filter, then details on demand”. Its linking follows brushing-and-linking from Becker and Cleveland (1987). Task and channel choices follow Munzner (2014), and the time-oriented design space follows Aigner et al. (2011).</p>
+<p><b>Survivorship.</b> The bias the feedback identified is the classic one from Wald’s analysis of returning aircraft (Mangel &amp; Samaniego, 1984): looking only at survivors misleads. Statistics handles shrinking, right-censored populations with survival analysis (Kaplan &amp; Meier, 1958). I borrow two simpler ideas that can be shown visually: a <i>fixed cohort</i> and <i>paired, within-subject change</i>.</p>
+<p><b>Broadway visualizations.</b> In the community visualizations I surveyed that were made with this TidyTuesday dataset (Cookson, 2020), the common pattern is a ranking of shows by total or record gross, or the history of a single famous show. None I found lines up all runs at opening week, and none deals with shows closing. <b>Gap addressed:</b> an aligned, population-level view of run trajectories whose summary is honest about who is still in the population, linked to calendar and per-show views.</p>
+
+<h2>3. Data</h2>
+<p><b>Dataset.</b> Broadway Weekly Grosses (TidyTuesday, 28 April 2020), scraped from Playbill and cleaned by Alex Cookson. It has <b>47,524 rows × 14 columns</b>, one row per show per week, from the week ending 9 June 1985 to the week ending 1 March 2020, the last full week before the COVID-19 shutdown. Columns include show, theatre, weekly gross, potential gross, average and top ticket price, seats sold, seats in theatre, percent of capacity, performances and previews. The data are tabular and temporal. Key attributes are quantitative (gross, seats, % capacity) and categorical (show, theatre). There are 1,122 distinct titles in 58 theatres. A companion monthly CPI table is used for inflation adjustment.</p>
+<p><b>Preprocessing</b> (<code>pipeline/build_data.py</code>, pandas):</p>
+<table>
+  <tr><th>Step</th><th>Rule</th><th class="num">Affected</th><th>Why</th></tr>
+  <tr><td>Dark weeks</td><td>drop rows with 0 performances and 0 previews</td><td class="num">59 rows</td><td>closures, not empty houses</td></tr>
+  <tr><td>Run splitting</td><td>gap &gt; 12 weeks within a title starts a new run</td><td class="num">1,304 runs</td><td>revivals (e.g. <i>Cats</i> 1982 vs 2016) are different productions</td></tr>
+  <tr><td>Alignment</td><td>week 0 = first week with regular performances</td><td class="num">all runs</td><td>“opening week”; preview weeks are counted but not plotted</td></tr>
+  <tr><td>Closed in previews</td><td>no regular performance at all</td><td class="num">8 runs</td><td>never opened</td></tr>
+  <tr><td>Left-censored</td><td>already playing in the first week of data</td><td class="num">19 runs</td><td>opening unknown, so excluded from aligned views</td></tr>
+  <tr><td>Right-censored</td><td>still playing on 1 March 2020</td><td class="num">24 runs</td><td>true length unknown; marked “+”</td></tr>
+  <tr><td>Inflation</td><td>gross × CPI(Mar 2020) / CPI(month)</td><td class="num">all rows</td><td>35 years of prices are otherwise not comparable</td></tr>
+</table>
+<p>The result is <b>1,296 runs</b>, 1,277 of them with a known opening week, written as a compact 650 KB JSON file. Each run stores dense weekly arrays indexed by week since opening, with nulls for hiatus weeks.</p>
+<p><b>Challenges.</b> (1) <i>Scale and overplotting</i>: about 47k points and 1,300 overlapping lines (Section 4). (2) <i>Unequal lengths</i>: the median run lasts only <b>12 weeks</b>, yet <i>The Phantom of the Opera</i> contributes 1,675. Any per-week summary is therefore computed over a population that shrinks by 85% within a year, which is the survivorship problem. (3) <i>Censoring at both ends</i> (above). (4) <i>Ambiguous identity</i>: the same title can be a transfer, a return engagement or a revival, and the 12-week gap rule is a judgement call (only 9 gaps fall between 12 and 26 weeks, so the choice is not sensitive). (5) <i>Measurement</i>: % capacity can exceed 100% with standing room (6 rows above 105%). The axis stops at 110% and values are not altered. Potential gross and top ticket price are missing in about 25% of rows, so I do not use them.</p>
+
+<h2>4. Design and methodology</h2>
+<figure>
+  <img src="figures/fig1_overview.png" alt="Full dashboard with three linked views">
+  <figcaption><b>Figure 1.</b> The dashboard. Filters sit in one row at the top. View 1 (left) aligns every run at opening week, with a “shows still running” strip below that hosts the week brush. View 2 (top right) is a week-of-year × year heatmap. View 3 (bottom right) holds small multiples sorted by departure from the median.</figcaption>
+</figure>
+
+<h3>4.1 View 1 — aligned runs, median and band (T1–T3)</h3>
+<p><b>Encoding.</b> The x-axis is weeks since opening and the y-axis is % of seats filled, both positions on common scales, the most accurate channels (Cleveland &amp; McGill, 1984). The main comparison, typical vs one show, is a judgement of position and slope on the same axes, which is exactly what aligned lines support. Each show is a thin grey line at very low opacity, so the mass of lines works as a <i>density</i> map without the reader tracing any individual line. On top, in SVG, are the median (thick, near-black), the interquartile range (translucent band), the dashed naive median, and the selected show (accent red). This makes a four-level visual hierarchy: context → spread → typical → focus.</p>
+<p><b>Survivorship-aware median (response to feedback).</b> The proposal feedback asked: <i>“as shows end, the median will change… Do you intend to compute the median at the time of selecting a brush window?”</i> Yes. When the reader brushes weeks <i>a</i>–<i>b</i> (or, with no brush, the whole visible range), the bold median and band are recomputed from scratch, using only the shows still running at week <i>b</i>. Every week of the line from 0 to <i>b</i> then describes the same set of shows, so a change in the line is a change in the shows, not in the population. Three further marks keep the issue visible rather than silently “fixing” it:</p>
+<ul>
+  <li>the <b>dashed naive median</b> of whoever is still running is drawn on the same axes for comparison;</li>
+  <li>the <b>survival strip</b> under the chart shows how many shows are still running each week, with a marker and label for the cohort size (“186 reach week 52”);</li>
+  <li>a <b>paired-change readout</b> compares each surviving show with itself (first vs last four weeks of the window) and reports the median change and the share that rose. Closures cannot move this number.</li>
+</ul>
+<p>A toggle switches to the naive “All running” median, and a third measure, <i>change vs opening month</i>, indexes each show to its own first four weeks. That removes level differences between large and small houses or hits and flops, which is the trajectory analogue of a within-subject design.</p>
+
+<div class="pair">
+  <figure><img src="figures/fig2_fixed_cohort.png" alt="Fixed cohort median versus naive median">
+    <figcaption><b>Figure 2.</b> Default view. The bold median of the 186 shows that survived to week 52 starts high and drifts down. The dashed “whoever is still running” median drifts <i>up</i>. The strip shows the population collapsing from 1,277 to 186.</figcaption></figure>
+  <figure><img src="figures/fig3_all_running.png" alt="Naive median only">
+    <figcaption><b>Figure 3.</b> The same data with <i>Median over: All running</i>. Read alone, this line suggests shows “build an audience” over the year, a conclusion Figure 2 shows is an artefact of closures.</figcaption></figure>
+</div>
+
+<h3>4.2 View 2 — calendar heatmap (T4)</h3>
+<p>Rows are years (1985–2020), columns are weeks of the year, and cell lightness is the median % of seats filled across shows that week. Lightness on a single hue is ordered and pre-attentive, but it is less precise than position, so the heatmap answers coarse “when” questions (seasonality, eras) rather than exact values. I binned the scale into five labelled classes (&lt;60, 60–70, 70–80, 80–90, ≥90%) so readers can name a class instead of guessing a shade, and every cell has an exact value in its tooltip. The heatmap reacts to the brush. With weeks 20–52 brushed, it only counts weeks 20–52 of each run, which answers “when are <i>established</i> shows fullest?” (Figure 5). A selected show’s calendar footprint is overlaid as small accent dots that leave the cell colour readable.</p>
+
+<h3>4.3 View 3 — small multiples (T2, T5)</h3>
+<p>Up to 48 small charts are drawn on exactly the same x and y scales as View 1, so shapes are comparable across panels (Heer et al., 2009). Each panel repeats the current median as a grey reference line. Each is labelled with the show’s opening year, run length (“+” if still running in 2020) and its mean departure from the median inside the window. Sorting by “most above” or “most below” the median turns the grid into an outlier finder (T5). A minimum overlap of 8 weeks stops 1–2 week engagements from dominating.</p>
+
+<h3>4.4 Colour and accessibility</h3>
+<p>Colour has three jobs only. <b>Neutral grey</b> marks context, <b>near-black</b> marks the typical run, and <b>one accent</b> (#c0435a) marks the selected show. Because the accent is the only saturated hue in View 1, the selected show pops out pre-attentively. Under simulated deuteranopia it stays clearly distinct from the grey context (ΔE<sub>OK</sub> ≈ 20, checked with a palette validator), and it differs from both in lightness, so it survives greyscale printing. Identity is never carried by colour alone: lines are <b>directly labelled</b> at their ends (no legend lookup), the selection also has a thicker stroke, a card and a red outline in View 3, and the median and naive median differ in stroke style (solid vs dashed). The heatmap uses the 5-class ColorBrewer <i>Blues</i>, monotone in lightness and therefore readable by colour-blind readers and in greyscale, with an explicit “no data” swatch. For screen-reader and keyboard users, all controls are native buttons and selects, <code>Esc</code> clears the selection, the text readouts are live regions, and a “Show the median as a table” view gives the numbers behind View 1.</p>
+
+<h3>4.5 Alternatives considered</h3>
+<ul>
+  <li><b>Calendar-time spaghetti chart.</b> Rejected. Runs that start in different years cannot be compared by shape, and 35 years of overlapping lines are unreadable (the scalability problem in the proposal).</li>
+  <li><b>Density line chart</b> (Moritz &amp; Fisher, 2018). This is more scalable, but it hides the individual lines needed for hover and selection. At about 1,300 series, low-alpha canvas lines give a similar density impression and keep every show addressable.</li>
+  <li><b>Mean instead of median.</b> Rejected. Weekly capacity is skewed and bounded at about 100%, and the median and IQR are robust to a few extreme weeks.</li>
+  <li><b>Log-scaled x-axis</b> to fit 30-year runs. Rejected because it distorts slopes, which is exactly what readers compare. Instead, the x-axis has range presets (6 months, 1, 2, 5 years).</li>
+  <li><b>Kaplan–Meier survival curve.</b> It is statistically richer, but a step area of “shows still running” is easier to read for a non-statistical audience and is enough to show who drops out.</li>
+  <li><b>Silently using the fixed cohort only.</b> Rejected. Showing both medians teaches the reader <i>why</i> the honest line differs. Showing only the corrected one would hide the insight.</li>
+</ul>
+
+<h3>4.6 Interaction</h3>
+<p>The interaction follows Shneiderman’s (1996) mantra. <b>Overview</b> is the aligned runs. <b>Filter</b> is the opening era, theatre, measure, cohort mode, x-range, and the week brush on the survival strip (focus + context: the brush sits on the strip, so hovering lines in View 1 never conflicts with dragging). <b>Details on demand</b> come from a crosshair tooltip on View 1 (median, IQR and n at that week, or the nearest show within 9 px), cell tooltips in View 2, and a selection card. <b>Linking</b>: clicking a line, a small multiple or a search result selects one show in all three views. The whole state is kept in the URL hash, so any view in this report can be reopened exactly.</p>
+
+<h2>5. System description and implementation</h2>
+<p><b>Tools.</b> Python 3 with pandas and NumPy for the data pipeline and analysis, and pytest for tests. D3.js v7 (Bostock et al., 2011), bundled locally, with plain ES modules, HTML and CSS for the front end. There is no build step. <code>python run.py</code> downloads the data if needed, builds the JSON and serves the page with Python’s standard library.</p>
+<p><b>Architecture.</b> The work is split between a one-off offline stage and an interactive stage.</p>
+<ul>
+  <li><b>Offline (Python):</b> clean → split into runs → align at opening → flag censoring → CPI-adjust → <code>runs.json</code>. A separate <code>pipeline/analysis.py</code> re-implements the cohort median and paired change in Python, and <code>pipeline/findings.py</code> regenerates every number in Section 6. The Python and JavaScript results agree, which doubles as a cross-check.</li>
+  <li><b>Interactive (browser):</b> a single state object with publish/subscribe (<code>state.js</code>). On each change, <code>app.js</code> computes one shared <i>model</i> (filtered runs, cohort, quantile curves, survival counts, paired change) from pure functions in <code>compute.js</code>. Each view (<code>mainView.js</code>, <code>heatmap.js</code>, <code>multiples.js</code>) renders from that model, so the views cannot disagree.</li>
+</ul>
+<p><b>Performance and scalability.</b> The 1,277 context lines (about 47k points) are drawn on a <code>&lt;canvas&gt;</code> at device resolution. Only the few summary marks are SVG. Every brush release recomputes quantiles over at most a few hundred weeks × 1,277 runs in the browser, which updates without a noticeable delay on a laptop. The heatmap is only re-aggregated when filters, the brush or the selection change. The small multiples are capped at 48 panels. The data file is 650 KB.</p>
+<p><b>Quality.</b> The code is modular, with documented functions and seven unit tests covering run splitting, alignment, censoring, gap handling, and a synthetic case that reproduces the survivorship trap and checks the fixed cohort removes it. The README gives one-command setup, dependencies and example usage, and the layout works down to phone width.</p>
+
+<h2>6. Results and insights</h2>
+<div class="kpi">
+  <div><strong>12 wks</strong><span>median run length; only 15% of runs reach one year, 2% reach five</span></div>
+  <div><strong>+7 pts</strong><span>naive “still running” median, week 0 → 52 (77% → 84%)</span></div>
+  <div class="neg"><strong>−6 pts</strong><span>median within-show change for the same 186 one-year survivors; 28% rose</span></div>
+  <div><strong>41% vs 2%</strong><span>share lasting a year, opening month ≥95% vs &lt;60% full</span></div>
+</div>
+
+<div class="finding">
+<h3>Finding 1 — The “build an audience” story is mostly survivorship.</h3>
+<p>Read naively (Figure 3), the typical show appears to fill up over its first year: the median of whoever is still running climbs from 77% to 84%. But the population shrinks from 1,277 to 185 shows over that year, and the shows that close are mostly the emptier ones. Once the population is held fixed (Figure 2), the 186 shows that survived the year started <i>fuller</i> than average and then slowly emptied. Their paired within-show change is a median of <b>−6 points</b> (92% → 83% on four-week averages), and <b>only 28%</b> of them gained. The same pattern holds at other horizons:</p>
+<table>
+  <tr><th>Window</th><th class="num">Naive median</th><th class="num">Fixed-cohort median</th><th class="num">Cohort size</th><th class="num">Paired change</th><th class="num">Share rising</th></tr>
+  <tr><td>weeks 0 → 13</td><td class="num">77% → 80% (+2)</td><td class="num">82% → 80% (−2)</td><td class="num">565</td><td class="num">−3 pts</td><td class="num">38%</td></tr>
+  <tr><td>weeks 0 → 52</td><td class="num">77% → 84% (+7)</td><td class="num">87% → 84% (−3)</td><td class="num">186</td><td class="num">−6 pts</td><td class="num">28%</td></tr>
+  <tr><td>weeks 0 → 104</td><td class="num">77% → 86% (+9)</td><td class="num">87% → 86% (±0)</td><td class="num">67</td><td class="num">−4 pts</td><td class="num">40%</td></tr>
+</table>
+<p class="small">Medians are of single weeks. Paired change compares each show’s first and last four weeks of the window. Source: <code>python -m pipeline.findings</code>.</p>
+<p>This answers the feedback’s concern directly: a rising median did <i>not</i> mean more people were attending. Survivors are selected for being full at the start, not for growing.</p>
+</div>
+
+<div class="finding">
+<h3>Finding 2 — The first month is a strong early signal.</h3>
+<p>Brushing weeks 0–8 shows that, for the typical show, the first two months are flat (median within-show change about −1 point). Where a show <i>starts</i> matters much more than where it heads. Grouping runs by opening-month capacity (runs that opened at least a year before March 2020 and ran four or more weeks):</p>
+<table>
+  <tr><th>Opening month, % of seats filled</th><th class="num">Runs</th><th class="num">Lasted a year</th><th class="num">Median run length</th></tr>
+  <tr><td>under 60%</td><td class="num">209</td><td class="num">2%</td><td class="num">8 weeks</td></tr>
+  <tr><td>60–80%</td><td class="num">372</td><td class="num">9%</td><td class="num">12 weeks</td></tr>
+  <tr><td>80–95%</td><td class="num">383</td><td class="num">24%</td><td class="num">17 weeks</td></tr>
+  <tr><td>95% and above</td><td class="num">139</td><td class="num">41%</td><td class="num">26 weeks</td></tr>
+</table>
+<p>This is descriptive, not causal. Many short runs are planned limited engagements, and a full opening month is partly a sign of a pre-sold title. It is still a useful benchmark for a producer at week 4.</p>
+</div>
+
+<div class="finding">
+<h3>Finding 3 — Long-runners are the exception that <i>does</i> build.</h3>
+<p>Setting the range to 5 years shows the 20 shows that ran five or more years (among them <i>Chicago</i>, <i>Jersey Boys</i>, <i>Mamma Mia!</i>, <i>Kinky Boots</i> and <i>Aladdin</i>). Their fixed-cohort median rises from 88% at opening to 100% by week 26 and stays there (middle 50% at week 52: 99–101%). So genuine word-of-mouth growth exists, but it is a property of the rare mega-hits, not of the typical run. A naive median quietly projects it onto everyone.</p>
+</div>
+
+<div class="pair">
+  <figure><img src="figures/fig4_heatmap_all.png" alt="Calendar heatmap for all show-weeks">
+    <figcaption><b>Figure 4.</b> Median seats filled for every show-week. Houses get steadily fuller from the late 1980s to 2020 (lighter at the top, darker at the bottom).</figcaption></figure>
+  <figure><img src="figures/fig5_heatmap_weeks20_52.png" alt="Calendar heatmap restricted to weeks 20-52 of each run">
+    <figcaption><b>Figure 5.</b> Brushed to weeks 20–52 of each run (established shows). Summer columns (Jun–Aug) and the last week of December are darkest, and early autumn is lighter.</figcaption></figure>
+</div>
+
+<div class="finding">
+<h3>Finding 4 — Summer and the holidays fill houses; Broadway got fuller over time.</h3>
+<p>Across all show-weeks, the median is highest in <b>July–August (88%)</b> and lowest in <b>November (79%)</b>. The last week of December reaches 88%, against 83% in January–February. Historically, the median rose from <b>74% in 1985–89 to 91% in 2015–20</b>, and the median weekly gross more than doubled in real terms, from $431k to $911k in March-2020 dollars. Seasonality is therefore a confound for Finding 1: a show that opens in September will see a summer bump around week 40 whatever its quality. The brush-linked heatmap lets a reader check this before reading a bump in View 1 as word of mouth.</p>
+</div>
+
+<div class="pair">
+  <figure><img src="figures/fig6_hamilton_gross.png" alt="Hamilton gross compared with the median">
+    <figcaption><b>Figure 6.</b> <i>Hamilton</i> selected, weekly gross in 2020 dollars, years 1–5, window weeks 52–104. It sits about $2M a week above the median of the 67 shows that survived two years. The y-axis stretches so the selection is never clipped.</figcaption></figure>
+  <figure><img src="figures/fig7_multiples_below.png" alt="Small multiples sorted by most below median">
+    <figcaption><b>Figure 7.</b> <i>Change vs opening</i>, sorted by most below the median. <i>Spider-Man: Turn Off the Dark</i> opened at 100% after a record 26 preview weeks, then ran about 8 points below the typical trajectory for most of its 134 weeks.</figcaption></figure>
+</div>
+
+<div class="finding">
+<h3>Finding 5 — Departures are easy to read once the reference is honest.</h3>
+<p>Because every panel shares the median and the scale, outliers are clear (Figures 6–7). <i>Hamilton</i>’s gross line is flat at the top, with almost no early growth: it was sold out from the start. <i>Spider-Man</i> shows the opposite: a full opening driven by curiosity, followed by a long slide relative to its own start. Shows like <i>The Book of Mormon</i>, <i>Rent</i> and <i>Come From Away</i> top the “most above the median” sort in the first year.</p>
+</div>
+
+<h2>7. Limitations and future work</h2>
+<ul>
+  <li><b>% capacity is not attendance.</b> A 600-seat play can be “fuller” than a 1,900-seat musical with a third of the audience. A seats-sold measure, or normalising by theatre, would complement it.</li>
+  <li><b>Exclusion, not modelling, of censoring.</b> Right-censored runs only enter cohorts they have already passed. A Kaplan–Meier estimate and confidence bands for the median would be more rigorous, especially for small cohorts (67 shows at two years).</li>
+  <li><b>Run-splitting heuristic.</b> The 12-week gap rule can split a long transfer or merge a quick return engagement. A manual list of known revivals would be more accurate.</li>
+  <li><b>Missing context.</b> The dataset has no genre (musical vs play), no planned-limited-engagement flag, and no reviews or awards. Adding these would turn “why” questions into filters, e.g. “do plays fade faster than musicals?”.</li>
+  <li><b>Seasonality is visible but not removed.</b> A future version could de-seasonalise each show’s line against the calendar-week median from View 2.</li>
+  <li><b>No formal user study.</b> [If you run an informal test with 3–5 classmates, report task completion and comments here, or move this item to “future work”.]</li>
+  <li><b>Data ends in March 2020.</b> The post-COVID reopening would be a natural-experiment extension.</li>
+</ul>
+
+<h2>8. Conclusion</h2>
+<p>This project contributes (1) an <b>aligned, population-level view</b> of 35 years of Broadway runs, linked to a calendar heatmap and small multiples. It also contributes (2) a <b>survivorship-aware summary</b>, recomputed for each brushed window over a fixed cohort and shown next to the naive median, a survival strip and a paired-change readout. Finally, (3) it reports <b>concrete findings</b> that the naive view gets wrong. The typical surviving show does not build an audience over its first year; it starts full and slowly empties, and only the rare mega-hit grows. The opening month is the strongest early signal, and summer and the holidays lift everyone. The broader lesson for visualization design is that when the population behind a summary line changes over time, the chart should show who is in the population, not just the line.</p>
+
+<h2>References</h2>
+<ol class="refs">
+  <li>Aigner, W., Miksch, S., Schumann, H., &amp; Tominski, C. (2011). <i>Visualization of Time-Oriented Data</i>. Springer.</li>
+  <li>Becker, R. A., &amp; Cleveland, W. S. (1987). Brushing scatterplots. <i>Technometrics, 29</i>(2), 127–142.</li>
+  <li>Bostock, M., Ogievetsky, V., &amp; Heer, J. (2011). D³: Data-driven documents. <i>IEEE TVCG, 17</i>(12), 2301–2309.</li>
+  <li>Cleveland, W. S., &amp; McGill, R. (1984). Graphical perception: Theory, experimentation, and application to the development of graphical methods. <i>JASA, 79</i>(387), 531–554.</li>
+  <li>Cookson, A. (2020). Broadway weekly grosses. <i>TidyTuesday</i>, 28 April 2020. github.com/rfordatascience/tidytuesday</li>
+  <li>Harrower, M., &amp; Brewer, C. A. (2003). ColorBrewer.org: An online tool for selecting colour schemes for maps. <i>The Cartographic Journal, 40</i>(1), 27–37.</li>
+  <li>Heer, J., Kong, N., &amp; Agrawala, M. (2009). Sizing the horizon: The effects of chart size and layering on the graphical perception of time series visualizations. <i>Proc. ACM CHI</i>, 1303–1312.</li>
+  <li>Hochheiser, H., &amp; Shneiderman, B. (2004). Dynamic query tools for time series data sets: Timebox widgets for interactive exploration. <i>Information Visualization, 3</i>(1), 1–18.</li>
+  <li>Javed, W., McDonnel, B., &amp; Elmqvist, N. (2010). Graphical perception of multiple time series. <i>IEEE TVCG, 16</i>(6), 927–934.</li>
+  <li>Kaplan, E. L., &amp; Meier, P. (1958). Nonparametric estimation from incomplete observations. <i>JASA, 53</i>(282), 457–481.</li>
+  <li>Mangel, M., &amp; Samaniego, F. J. (1984). Abraham Wald’s work on aircraft survivability. <i>JASA, 79</i>(386), 259–267.</li>
+  <li>Moritz, D., &amp; Fisher, D. (2018). Visualizing a million time series with the density line chart. <i>arXiv:1808.06019</i>.</li>
+  <li>Munzner, T. (2014). <i>Visualization Analysis and Design</i>. CRC Press.</li>
+  <li>Shneiderman, B. (1996). The eyes have it: A task by data type taxonomy for information visualizations. <i>Proc. IEEE Symposium on Visual Languages</i>, 336–343.</li>
+  <li>Tufte, E. R. (1990). <i>Envisioning Information</i>. Graphics Press.</li>
+  <li>van Wijk, J. J., &amp; van Selow, E. R. (1999). Cluster and calendar based visualization of time series data. <i>Proc. IEEE InfoVis</i>, 4–9.</li>
+  <li>Wang, T. D., Plaisant, C., Quinn, A. J., Stanchak, R., Murphy, S., &amp; Shneiderman, B. (2008). Aligning temporal data by sentinel events: Discovering patterns in electronic health records. <i>Proc. ACM CHI</i>, 457–466.</li>
+</ol>
+</body>
+</html>

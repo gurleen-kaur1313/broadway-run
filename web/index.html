@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Anatomy of a Broadway Run</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body class="loading">
+    <header class="page-head">
+      <div>
+        <h1>Anatomy of a Broadway Run</h1>
+        <p class="lede">How does a show's life on Broadway unfold, week by week? Weekly box office, 1985–2020.</p>
+      </div>
+      <p class="data-note" id="data-note">Loading…</p>
+    </header>
+
+    <nav class="controls" aria-label="Filters and settings">
+      <label class="inline-control"><span>Opened</span><select id="era-select"></select></label>
+      <label class="inline-control"><span>Theatre</span><select id="theatre-select"></select></label>
+      <label class="inline-control search">
+        <span>Find a show</span>
+        <input id="show-search" list="show-list" placeholder="e.g. Hamilton" autocomplete="off" />
+        <datalist id="show-list"></datalist>
+      </label>
+      <div class="inline-control"><span>Measure</span><div class="segmented" id="metric-group" role="group" aria-label="Measure"></div></div>
+      <div class="inline-control"><span>Median over</span><div class="segmented" id="cohort-group" role="group" aria-label="Median cohort"></div></div>
+      <div class="inline-control"><span>Show first</span><div class="segmented" id="range-group" role="group" aria-label="Weeks shown"></div></div>
+      <button type="button" id="window-chip" class="chip hidden"></button>
+      <button type="button" id="reset" class="reset">Reset all</button>
+    </nav>
+
+    <main class="layout">
+      <section class="panel panel-main" aria-labelledby="main-title">
+        <h2 id="main-title"><span class="num">1</span> How does a typical run unfold?</h2>
+        <p class="sub" id="main-sub"></p>
+        <p class="key">
+          <span class="key-item"><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" class="k-context" /></svg>one show</span>
+          <span class="key-item"><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" class="k-median" /></svg>median</span>
+          <span class="key-item"><svg width="22" height="10"><rect width="22" height="10" class="k-band" /></svg>middle 50% of shows</span>
+          <span class="key-item"><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" class="k-naive" /></svg>median of whoever is still running</span>
+          <span class="key-item"><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" class="k-selected" /></svg>selected show</span>
+        </p>
+        <div id="main-view" class="main-view"></div>
+        <div class="below-main">
+          <div id="readout" class="readout" aria-live="polite"></div>
+          <div id="selection" class="selection empty" aria-live="polite"></div>
+        </div>
+        <details class="table-view">
+          <summary>Show the median as a table</summary>
+          <table id="median-table">
+            <caption></caption>
+            <thead><tr><th>Week</th><th>Shows</th><th>25th pct</th><th>Median</th><th>75th pct</th><th>All-running median</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </details>
+      </section>
+
+      <section class="panel panel-heat" aria-labelledby="heat-title">
+        <h2 id="heat-title"><span class="num">2</span> When are houses fullest?</h2>
+        <p class="sub" id="heat-sub"></p>
+        <div id="heatmap"></div>
+      </section>
+
+      <section class="panel panel-mult" aria-labelledby="mult-title">
+        <h2 id="mult-title"><span class="num">3</span> What do single runs look like?</h2>
+        <p class="sub">Grey line: the median from view 1. The number is how far the show sits above or below it inside the week window.</p>
+        <div id="multiples"></div>
+      </section>
+    </main>
+
+    <footer class="page-foot">
+      Data: Playbill via TidyTuesday (2020-04-28), cleaned by Alex Cookson. Gross converted to March-2020 dollars with CPI-U.
+      Drag on the “shows still running” strip to pick a week window · click any line to follow a show · Esc clears.
+    </footer>
+
+    <script src="vendor/d3.v7.min.js"></script>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
