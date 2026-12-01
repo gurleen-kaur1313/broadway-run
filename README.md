@@ -2,6 +2,8 @@
 
 An interactive, linked three-view D3 dashboard that lines up every Broadway production from 1985 to 2020 at its opening week. It lets you see what a "typical" run looks like, how far a single show departs from it, and when in the year theatres fill up.
 
+**Live dashboard:** <https://gurleen-kaur1313.github.io/broadway-run/>
+
 Data: [TidyTuesday 2020-04-28 Broadway Weekly Grosses](https://github.com/rfordatascience/tidytuesday/tree/master/data/2020/2020-04-28) (Playbill, cleaned by Alex Cookson). There are 47,524 show-weeks, June 1985 to March 2020.
 
 ---
